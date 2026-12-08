@@ -8,6 +8,18 @@ ARG BASE_IMAGE=louislam/uptime-kuma:base3
 FROM louislam/uptime-kuma:builder-go3 AS build_healthcheck
 
 ############################################
+# Build the frontend (dist/) so the image can be built straight from the repo
+# (e.g. Dokploy), without running `npm run build` beforehand.
+############################################
+FROM louislam/uptime-kuma:base3 AS build_frontend
+WORKDIR /app
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1
+COPY .npmrc package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+############################################
 # Build in Node.js
 ############################################
 FROM louislam/uptime-kuma:base3 AS build
@@ -23,11 +35,15 @@ COPY . .
 # Compile TypeScript for plain node (needs root: `COPY . .` is root-owned), then
 # drop the .ts sources and the loader.
 USER root
-RUN npm run precompile-server && \
+# Frontend sources are only needed by build_frontend; keep the runtime image lean.
+RUN find src -mindepth 1 -maxdepth 1 ! -name util.ts -exec rm -rf {} + && \
+    rm -f index.html vite.config.mjs && \
+    npm run precompile-server && \
     find server src -name '*.ts' -delete && \
     rm -rf node_modules/tsx node_modules/esbuild node_modules/@esbuild
 USER node
 COPY --chown=node:node --from=build_healthcheck /app/extra/healthcheck /app/extra/healthcheck
+COPY --chown=node:node --from=build_frontend /app/dist /app/dist
 RUN mkdir ./data
 
 ############################################

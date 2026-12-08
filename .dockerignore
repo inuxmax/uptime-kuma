@@ -41,15 +41,13 @@ tsconfig.json
 /PLAN.md
 /.ws-context
 /compose.yaml
-/index.html
-/vite.config.mjs
+# /index.html is needed to build the frontend
+# /vite.config.mjs is needed to build the frontend
 /playwright.config.js
 /.prettierrc.js
 /.prettierignore
 
-# Only src/util.ts is used by the server at runtime
-/src/*
-!/src/util.ts
+# src/ is needed to build the frontend (build stage removes all but src/util.ts)
 
 # Comment the following line if you want to rebuild the healthcheck binary
 /extra/healthcheck-armv7
